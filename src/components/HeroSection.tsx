@@ -1,10 +1,12 @@
 import { motion, useScroll, useTransform } from "framer-motion";
+import { useNavigate } from "react-router-dom";
 import { ArrowDown, Sparkles, MapPin, Calendar } from "lucide-react";
 import { Button } from "./ui/button";
 import heroImage from "@/assets/hero-santorini.jpg";
 
 export default function HeroSection() {
   const { scrollY } = useScroll();
+  const navigate = useNavigate();
   const y = useTransform(scrollY, [0, 500], [0, 150]);
   const opacity = useTransform(scrollY, [0, 400], [1, 0]);
 
@@ -69,37 +71,61 @@ export default function HeroSection() {
           transition={{ duration: 0.8, delay: 0.6 }}
           className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-10"
         >
-          Let AI craft your perfect journey. Personalized itineraries, hidden gems, 
+          Let AI craft your perfect journey. Personalized itineraries, hidden gems,
           and unforgettable experiences — all tailored just for you.
         </motion.p>
 
-        {/* Quick Search Bar */}
+        {/* State-of-the-art Command Center */}
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.8 }}
-          className="glass-panel-strong rounded-2xl p-2 max-w-3xl mx-auto mb-8"
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 1, delay: 0.8 }}
+          className="relative max-w-4xl mx-auto mb-12"
         >
-          <div className="flex flex-col md:flex-row gap-2">
-            <div className="flex-1 flex items-center gap-3 px-4 py-3 rounded-xl bg-background/50">
-              <MapPin className="w-5 h-5 text-primary" />
-              <input
-                type="text"
-                placeholder="Where do you want to explore?"
-                className="flex-1 bg-transparent border-none outline-none text-foreground placeholder:text-muted-foreground"
-              />
+          {/* Animated Ambient Glow */}
+          <div className="absolute -inset-4 bg-primary/20 rounded-[40px] blur-3xl opacity-30 group-hover:opacity-100 transition duration-1000 animate-pulse"></div>
+
+          <div className="relative glass-panel-strong rounded-[28px] p-2 border border-white/20 shadow-[0_20px_50px_rgba(0,0,0,0.3)] backdrop-blur-3xl">
+            <div className="flex flex-col md:flex-row items-stretch gap-2 p-2">
+              <div className="flex-[2] flex items-center gap-4 px-6 py-4 rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 transition-colors group/input">
+                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center group-hover/input:scale-110 transition-transform">
+                  <MapPin className="w-5 h-5 text-primary" />
+                </div>
+                <div className="flex-1 text-left">
+                  <label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-primary/70 mb-0.5">Destination</label>
+                  <input
+                    type="text"
+                    placeholder="Where's your heart leading?"
+                    className="w-full bg-transparent border-none outline-none text-lg text-foreground placeholder:text-muted-foreground/40 font-medium"
+                  />
+                </div>
+              </div>
+
+              <div className="flex-1 flex items-center gap-4 px-6 py-4 rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 transition-colors group/input">
+                <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center group-hover/input:scale-110 transition-transform">
+                  <Calendar className="w-5 h-5 text-blue-400" />
+                </div>
+                <div className="flex-1 text-left">
+                  <label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-blue-400/70 mb-0.5">Timeline</label>
+                  <input
+                    type="text"
+                    placeholder="When?"
+                    className="w-full bg-transparent border-none outline-none text-lg text-foreground placeholder:text-muted-foreground/40 font-medium"
+                  />
+                </div>
+              </div>
+
+              <button
+                onClick={() => navigate('/itineraries')}
+                className="group relative px-10 py-4 bg-primary rounded-2xl overflow-hidden hover:scale-[1.02] transition-all duration-300 shadow-[0_0_30px_rgba(var(--primary),0.3)]"
+              >
+                <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out" />
+                <span className="relative z-10 font-bold text-primary-foreground flex items-center gap-3">
+                  <Sparkles className="w-5 h-5" />
+                  Design Trip
+                </span>
+              </button>
             </div>
-            <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-background/50 md:w-48">
-              <Calendar className="w-5 h-5 text-primary" />
-              <input
-                type="text"
-                placeholder="When?"
-                className="flex-1 bg-transparent border-none outline-none text-foreground placeholder:text-muted-foreground"
-              />
-            </div>
-            <Button variant="hero" size="lg" className="md:w-auto">
-              Plan My Trip
-            </Button>
           </div>
         </motion.div>
 

@@ -1,0 +1,16 @@
+[
+    {
+        "id": "u1",
+        "name": "Alex Explorer",
+        "email": "explorer@wandr.ai",
+        "password": "password123",
+        "role": "user"
+    },
+    {
+        "id": "a1",
+        "name": "System Admin",
+        "email": "admin@wandr.ai",
+        "password": "adminpassword",
+        "role": "admin"
+    }
+]

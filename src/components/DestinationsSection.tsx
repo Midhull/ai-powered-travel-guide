@@ -2,6 +2,7 @@ import { motion, useInView } from "framer-motion";
 import { useRef, useState } from "react";
 import { ArrowRight, MapPin, Star, Clock } from "lucide-react";
 import { Button } from "./ui/button";
+import { useNavigate } from "react-router-dom";
 import baliImage from "@/assets/destination-bali.jpg";
 import icelandImage from "@/assets/destination-iceland.jpg";
 import tokyoImage from "@/assets/destination-tokyo.jpg";
@@ -48,8 +49,13 @@ const destinations = [
 
 export default function DestinationsSection() {
   const ref = useRef(null);
+  const navigate = useNavigate();
   const isInView = useInView(ref, { once: true, margin: "-100px" });
   const [hoveredId, setHoveredId] = useState<number | null>(null);
+
+  const handleDestinationClick = (destinationName: string) => {
+    navigate("/itineraries", { state: { autoGenerate: destinationName } });
+  };
 
   return (
     <section id="destinations" className="py-24 md:py-32 relative overflow-hidden">
@@ -83,6 +89,7 @@ export default function DestinationsSection() {
               transition={{ duration: 0.6, delay: index * 0.1 }}
               onMouseEnter={() => setHoveredId(destination.id)}
               onMouseLeave={() => setHoveredId(null)}
+              onClick={() => handleDestinationClick(destination.name)}
               className="group relative rounded-3xl overflow-hidden cursor-pointer aspect-[4/3]"
             >
               {/* Image */}
@@ -93,10 +100,10 @@ export default function DestinationsSection() {
                 animate={{ scale: hoveredId === destination.id ? 1.1 : 1 }}
                 transition={{ duration: 0.6, ease: "easeOut" }}
               />
-              
+
               {/* Gradient Overlay */}
               <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent opacity-80" />
-              
+
               {/* Content */}
               <div className="absolute inset-0 p-6 md:p-8 flex flex-col justify-end">
                 {/* Tags */}
@@ -110,7 +117,7 @@ export default function DestinationsSection() {
                     </span>
                   ))}
                 </div>
-                
+
                 {/* Title & Meta */}
                 <div className="flex items-start justify-between gap-4">
                   <div>
@@ -131,10 +138,10 @@ export default function DestinationsSection() {
                       </span>
                     </div>
                   </div>
-                  
+
                   <motion.div
                     initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ 
+                    animate={{
                       opacity: hoveredId === destination.id ? 1 : 0,
                       scale: hoveredId === destination.id ? 1 : 0.8
                     }}

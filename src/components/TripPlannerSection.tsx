@@ -1,155 +1,151 @@
 import { motion, useInView } from "framer-motion";
 import { useRef, useState } from "react";
-import { MapPin, Calendar, Users, Wallet, Sparkles } from "lucide-react";
+import { MapPin, Calendar, Users, Wallet, Sparkles, Navigation2, Camera, Compass, Map, Heart } from "lucide-react";
 import { Button } from "./ui/button";
+import { useNavigate } from "react-router-dom";
 
-const travelStyles = [
-  { id: "adventure", label: "Adventure", emoji: "🏔️" },
-  { id: "relaxation", label: "Relaxation", emoji: "🏖️" },
-  { id: "culture", label: "Culture", emoji: "🏛️" },
-  { id: "food", label: "Food & Wine", emoji: "🍷" },
-  { id: "romance", label: "Romance", emoji: "💕" },
-  { id: "family", label: "Family", emoji: "👨‍👩‍👧‍👦" },
+const vibes = [
+  { id: "zen", label: "Zen & Relax", emoji: "🧘", color: "bg-emerald-500/10 text-emerald-500" },
+  { id: "urban", label: "Urban Jungle", emoji: "🌆", color: "bg-blue-500/10 text-blue-500" },
+  { id: "epic", label: "Epic Adventure", emoji: "🌋", color: "bg-orange-500/10 text-orange-500" },
+  { id: "romantic", label: "Romantic Getaway", emoji: "🍷", color: "bg-rose-500/10 text-rose-500" },
 ];
 
 export default function TripPlannerSection() {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-100px" });
-  const [selectedStyles, setSelectedStyles] = useState<string[]>([]);
+  const [destination, setDestination] = useState("");
+  const [selectedVibe, setSelectedVibe] = useState("urban");
+  const navigate = useNavigate();
 
-  const toggleStyle = (id: string) => {
-    setSelectedStyles((prev) =>
-      prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]
-    );
+  const handleStartPlanning = () => {
+    navigate("/itineraries");
   };
 
   return (
-    <section id="planner" className="py-24 md:py-32 bg-muted/30 relative overflow-hidden">
-      {/* Background Pattern */}
-      <div className="absolute inset-0 -z-10 opacity-30">
-        <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-primary/10 via-transparent to-transparent" />
+    <section id="planner" className="py-24 md:py-40 relative overflow-hidden bg-background">
+      {/* Dynamic Background Elements */}
+      <div className="absolute top-0 left-0 w-full h-full -z-10">
+        <div className="absolute top-1/4 right-0 w-[500px] h-[500px] bg-primary/10 rounded-full blur-[120px] animate-pulse" />
+        <div className="absolute bottom-1/4 left-0 w-[400px] h-[400px] bg-blue-500/5 rounded-full blur-[100px]" />
       </div>
 
       <div className="container mx-auto px-4" ref={ref}>
-        <div className="max-w-4xl mx-auto">
+        <div className="flex flex-col lg:flex-row gap-16 items-center">
+          {/* Left Side: Text & Value Prop */}
+          <div className="flex-1 space-y-8 text-center lg:text-left">
+            <motion.div
+              initial={{ opacity: 0, x: -50 }}
+              animate={isInView ? { opacity: 1, x: 0 } : {}}
+              transition={{ duration: 0.8 }}
+            >
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-widest mb-6">
+                <Compass className="w-3 h-3" />
+                The Future of Planning
+              </div>
+              <h2 className="text-5xl md:text-7xl font-display font-bold leading-tight mb-6">
+                Don't just travel. <br />
+                <span className="text-gradient">Craft a Story.</span>
+              </h2>
+              <p className="text-xl text-muted-foreground max-w-xl leading-relaxed">
+                Our AI agents don't just find hotels; they discover hidden gems, optimize your route, and perfectly pace your day. Just tell us your vibe.
+              </p>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={isInView ? { opacity: 1 } : {}}
+              transition={{ delay: 0.4 }}
+              className="grid grid-cols-2 gap-4 max-w-md mx-auto lg:mx-0"
+            >
+              <div className="p-4 rounded-2xl bg-card border border-white/5 shadow-xl">
+                <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center mb-3">
+                  <Map className="w-5 h-5 text-blue-500" />
+                </div>
+                <h4 className="font-bold text-sm">Smart Routes</h4>
+                <p className="text-xs text-muted-foreground">Zero backtracking logic.</p>
+              </div>
+              <div className="p-4 rounded-2xl bg-card border border-white/5 shadow-xl">
+                <div className="w-10 h-10 rounded-full bg-rose-500/10 flex items-center justify-center mb-3">
+                  <Camera className="w-5 h-5 text-rose-500" />
+                </div>
+                <h4 className="font-bold text-sm">Local Secrets</h4>
+                <p className="text-xs text-muted-foreground">Verified by travel experts.</p>
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Right Side: Immersive Input Card */}
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.6 }}
-            className="text-center mb-12"
+            initial={{ opacity: 0, scale: 0.9, y: 50 }}
+            animate={isInView ? { opacity: 1, scale: 1, y: 0 } : {}}
+            transition={{ duration: 0.8, delay: 0.2 }}
+            className="flex-1 w-full max-w-xl"
           >
-            <span className="inline-block text-primary text-sm font-medium uppercase tracking-wider mb-4">
-              Start Planning
-            </span>
-            <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground mb-6">
-              Let's Create Your Dream Trip
-            </h2>
-            <p className="text-lg text-muted-foreground">
-              Tell us about your ideal adventure and watch the magic unfold.
-            </p>
-          </motion.div>
+            <div className="relative group">
+              {/* Outer Glow */}
+              <div className="absolute -inset-1 bg-gradient-to-r from-primary/50 to-blue-500/50 rounded-[32px] blur opacity-25 group-hover:opacity-50 transition duration-1000"></div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 40 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="glass-panel-strong rounded-3xl p-6 md:p-10"
-          >
-            <div className="space-y-8">
-              {/* Destination */}
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-3">
-                  Where would you like to go?
-                </label>
-                <div className="relative">
-                  <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                  <input
-                    type="text"
-                    placeholder="Enter destination, region, or 'surprise me!'"
-                    className="w-full pl-12 pr-4 py-4 rounded-xl bg-background/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-foreground placeholder:text-muted-foreground"
-                  />
+              <div className="relative glass-panel-strong rounded-[32px] p-8 md:p-12 border border-white/10 shadow-2xl overflow-hidden">
+                <div className="absolute top-0 right-0 p-8 opacity-10">
+                  <Navigation2 className="w-24 h-24 rotate-45" />
                 </div>
-              </div>
 
-              {/* Dates & Travelers */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-3">
-                    When are you traveling?
-                  </label>
-                  <div className="relative">
-                    <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                    <input
-                      type="text"
-                      placeholder="Select dates"
-                      className="w-full pl-12 pr-4 py-4 rounded-xl bg-background/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-foreground placeholder:text-muted-foreground"
-                    />
+                <div className="relative space-y-10">
+                  <div className="space-y-4">
+                    <h3 className="text-2xl font-display font-bold">Where's next?</h3>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        placeholder="e.g. Kyoto, Japan"
+                        value={destination}
+                        onChange={(e) => setDestination(e.target.value)}
+                        className="w-full bg-transparent border-b-2 border-white/10 focus:border-primary py-4 text-3xl font-display outline-none transition-colors placeholder:text-muted-foreground/30"
+                      />
+                      <MapPin className="absolute right-0 top-1/2 -translate-y-1/2 text-muted-foreground/50 w-6 h-6" />
+                    </div>
                   </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-3">
-                    How many travelers?
-                  </label>
-                  <div className="relative">
-                    <Users className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                    <select className="w-full pl-12 pr-4 py-4 rounded-xl bg-background/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-foreground appearance-none cursor-pointer">
-                      <option value="1">1 Traveler</option>
-                      <option value="2">2 Travelers</option>
-                      <option value="3">3 Travelers</option>
-                      <option value="4">4 Travelers</option>
-                      <option value="5+">5+ Travelers</option>
-                    </select>
+
+                  <div className="space-y-6">
+                    <span className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Choose Your Vibe</span>
+                    <div className="grid grid-cols-2 gap-4">
+                      {vibes.map((vibe) => (
+                        <button
+                          key={vibe.id}
+                          onClick={() => setSelectedVibe(vibe.id)}
+                          className={`flex items-center gap-3 p-4 rounded-2xl transition-all border ${selectedVibe === vibe.id
+                              ? "bg-primary border-primary text-primary-foreground shadow-lg shadow-primary/25 translate-y-[-2px]"
+                              : "bg-white/5 border-white/5 hover:border-white/20 text-foreground"
+                            }`}
+                        >
+                          <span className="text-xl">{vibe.emoji}</span>
+                          <span className="font-medium text-sm">{vibe.label}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              </div>
 
-              {/* Budget */}
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-3">
-                  What's your budget range?
-                </label>
-                <div className="relative">
-                  <Wallet className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                  <select className="w-full pl-12 pr-4 py-4 rounded-xl bg-background/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-foreground appearance-none cursor-pointer">
-                    <option value="">Select budget range</option>
-                    <option value="budget">Budget-friendly ($)</option>
-                    <option value="moderate">Moderate ($$)</option>
-                    <option value="premium">Premium ($$$)</option>
-                    <option value="luxury">Luxury ($$$$)</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Travel Style */}
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-3">
-                  What type of experience are you looking for?
-                </label>
-                <div className="flex flex-wrap gap-3">
-                  {travelStyles.map((style) => (
-                    <motion.button
-                      key={style.id}
-                      onClick={() => toggleStyle(style.id)}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      className={`px-4 py-3 rounded-xl border transition-all ${
-                        selectedStyles.includes(style.id)
-                          ? "bg-primary border-primary text-primary-foreground"
-                          : "bg-background/50 border-border hover:border-primary/50 text-foreground"
-                      }`}
+                  <div className="pt-6">
+                    <Button
+                      onClick={handleStartPlanning}
+                      className="w-full h-16 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-lg shadow-xl shadow-primary/20 group overflow-hidden relative"
                     >
-                      <span className="mr-2">{style.emoji}</span>
-                      {style.label}
-                    </motion.button>
-                  ))}
+                      <span className="relative z-10 flex items-center justify-center gap-3">
+                        <Sparkles className="w-5 h-5" />
+                        Generate Experience
+                      </span>
+                      <motion.div
+                        className="absolute inset-0 bg-gradient-to-r from-primary via-white/20 to-primary"
+                        animate={{ x: ['-100%', '100%'] }}
+                        transition={{ repeat: Infinity, duration: 2, ease: "linear" }}
+                      />
+                    </Button>
+                    <p className="text-center text-muted-foreground text-[10px] mt-4 uppercase tracking-[0.2em] font-bold opacity-50">
+                      Powered by GPT-4o & Personalized for You
+                    </p>
+                  </div>
                 </div>
               </div>
-
-              {/* Submit */}
-              <Button variant="hero" size="lg" className="w-full">
-                <Sparkles className="w-5 h-5 mr-2" />
-                Generate My Perfect Itinerary
-              </Button>
             </div>
           </motion.div>
         </div>
