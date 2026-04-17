@@ -12,5 +12,12 @@
         "email": "admin@wandr.ai",
         "password": "adminpassword",
         "role": "admin"
+    },
+    {
+        "id": "u2",
+        "name": "Member",
+        "email": "m@gmail.com",
+        "password": "121212",
+        "role": "user"
     }
 ]

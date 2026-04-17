@@ -20,14 +20,14 @@ async function listModels() {
         // but let's try the direct fetch if the SDK supports it, or just iterate common names.
 
         const candidateModels = [
+            "gemini-2.5-flash",
+            "gemini-2.0-flash",
+            "gemini-2.0-flash-exp",
+            "gemini-2.0-pro-exp-02-05",
             "gemini-1.5-flash",
-            "gemini-1.5-flash-001",
-            "gemini-1.5-flash-002",
-            "gemini-1.5-flash-8b",
             "gemini-1.5-pro",
-            "gemini-1.5-pro-001",
             "gemini-1.5-pro-002",
-            "gemini-2.0-flash-exp"
+
         ];
 
         for (const modelName of candidateModels) {

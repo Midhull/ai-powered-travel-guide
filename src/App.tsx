@@ -12,9 +12,17 @@ import HiddenGems from "./pages/HiddenGems";
 import Admin from "./pages/Admin";
 import Login from "./pages/Login";
 import TravelSafe from "./pages/TravelSafe";
+import EmergencyContacts from "./pages/EmergencyContacts";
+import HealthAdvisories from "./pages/HealthAdvisories";
+import RealTimeAlerts from "./pages/RealTimeAlerts";
+import Maintenance from "./pages/Maintenance";
 import TransitHub from "./pages/TransitHub";
 import PackingAssistance from "./pages/PackingAssistance";
 import LandmarkRecognition from "./pages/LandmarkRecognition";
+import About from "./pages/About";
+import Contact from "./pages/Contact";
+import Support from "./pages/Support";
+import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -31,6 +39,16 @@ const App = () => (
               {/* Public Routes */}
               <Route path="/" element={<Index />} />
               <Route path="/login" element={<Login />} />
+
+              {/* Protected Account Routes */}
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute>
+                    <Profile />
+                  </ProtectedRoute>
+                }
+              />
 
               {/* Protected Feature Routes */}
               <Route
@@ -54,6 +72,30 @@ const App = () => (
                 element={
                   <ProtectedRoute>
                     <TravelSafe />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/emergency-contacts"
+                element={
+                  <ProtectedRoute>
+                    <EmergencyContacts />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/health-advisories"
+                element={
+                  <ProtectedRoute>
+                    <HealthAdvisories />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/real-time-alerts"
+                element={
+                  <ProtectedRoute>
+                    <RealTimeAlerts />
                   </ProtectedRoute>
                 }
               />
@@ -92,7 +134,15 @@ const App = () => (
                 }
               />
 
+              <Route path="/about" element={<About />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/support" element={<Support />} />
+              <Route path="/privacy" element={<Support />} />
+              <Route path="/terms" element={<Support />} />
+              <Route path="/help" element={<Support />} />
+
               {/* Fallback */}
+              <Route path="/maintenance" element={<Maintenance />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>

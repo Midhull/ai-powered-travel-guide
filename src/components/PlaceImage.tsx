@@ -3,16 +3,23 @@ import { Badge } from '@/components/ui/badge';
 
 interface PlaceImageProps {
     placeName: string;
+    imageUrl?: string;
     type: string;
     isApiLoaded: boolean;
 }
 
-const PlaceImage: React.FC<PlaceImageProps> = ({ placeName, type, isApiLoaded }) => {
+const PlaceImage: React.FC<PlaceImageProps> = ({ placeName, imageUrl, type, isApiLoaded }) => {
     const [photoUrl, setPhotoUrl] = useState<string>('');
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
         const fetchImage = async () => {
+            if (imageUrl) {
+                setPhotoUrl(imageUrl);
+                setIsLoading(false);
+                return;
+            }
+
             if (!placeName) {
                 setPhotoUrl(`https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=800&q=80`);
                 setIsLoading(false);
@@ -47,24 +54,49 @@ const PlaceImage: React.FC<PlaceImageProps> = ({ placeName, type, isApiLoaded })
         };
 
         const useFallback = () => {
-            // Stage 2: Descriptive Tag Search (LoremFlickr is better for specific landmarks than current Unsplash Source)
-            // Use comma-separated tags from AI or clean the placeName
-            const tags = placeName.includes(',')
-                ? placeName.split(',').map(t => t.trim()).join(',')
-                : placeName.replace(/[^a-zA-Z0-9 ]/g, '').split(' ').join(',');
+            // Stage 2: Premium Travel Search (Unsplash)
+            const cleanTags = placeName
+                .replace(/[^a-zA-Z0-9 ]/g, '')
+                .split(' ')
+                .filter(t => t.length > 3)
+                .slice(0, 3)
+                .join(',');
 
-            // Append type to ensure travel feel
-            const finalTags = `${tags},travel`.toLowerCase();
+            const finalTags = cleanTags ? `${cleanTags},${type}` : `${type},travel`;
+            const fallbackUrl = `https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=800&q=80`;
+            
+            // Use a dynamic search via Unsplash source for better variety
+            const dynamicFallback = `https://source.unsplash.com/800x600/?${encodeURIComponent(finalTags.replace(/,/g, ' '))}`;
+            
+            // Note: source.unsplash.com is legacy, let's use a ultra-reliable placeholder + type matching
+            const typeMap: Record<string, string> = {
+                food: "1504674900247-0877df9cc836", // Food
+                sightseeing: "1499856871958-5b9627545d1a", // Landmark/Sightseeing
+                experience: "1527631746610-bca00a040d60", // Adventure/Experience
+                travel: "1436491865332-7a61a109c05e", // Aviation/Travel
+                nature: "1441974231531-c6227db76b6e", // Nature
+                rest: "1540518614846-7eded433c457", // Relaxation
+            };
 
-            // Use card-specific seed to ensure variety across cards for the same city
-            const seed = encodeURIComponent(placeName).length + Math.floor(Math.random() * 50);
-
-            setPhotoUrl(`https://loremflickr.com/800/600/${finalTags}/all?lock=${seed}`);
+            const photoId = typeMap[type] || typeMap.sightseeing;
+            setPhotoUrl(`https://images.unsplash.com/photo-${photoId}?auto=format&fit=crop&w=800&q=80`);
             setIsLoading(false);
         };
 
         fetchImage();
     }, [placeName, type, isApiLoaded]);
+
+    const getGenericFallback = (cardType: string) => {
+        const fallbacks: Record<string, string> = {
+            food: "https://images.unsplash.com/photo-1550966841-3ee20630fc2d?auto=format&fit=crop&w=800&q=80",
+            sightseeing: "https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&fit=crop&w=800&q=80",
+            experience: "https://images.unsplash.com/photo-1527631746610-bca00a040d60?auto=format&fit=crop&w=800&q=80",
+            travel: "https://images.unsplash.com/photo-1436491865332-7a61a109c05e?auto=format&fit=crop&w=800&q=80",
+            nature: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=800&q=80",
+            rest: "https://images.unsplash.com/photo-1540518614846-7eded433c457?auto=format&fit=crop&w=800&q=80",
+        };
+        return fallbacks[cardType] || fallbacks.sightseeing;
+    };
 
     return (
         <div className="w-full md:w-64 h-56 md:h-auto shrink-0 rounded-2xl overflow-hidden relative group shadow-lg bg-card border border-primary/5">
@@ -78,8 +110,13 @@ const PlaceImage: React.FC<PlaceImageProps> = ({ placeName, type, isApiLoaded })
                 onLoad={() => setIsLoading(false)}
                 onError={(e) => {
                     const target = e.target as HTMLImageElement;
-                    if (!target.src.includes('images.unsplash.com')) {
-                        target.src = "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=800&q=80";
+                    const typeFallback = getGenericFallback(type);
+                    
+                    // Don't loop infinitely
+                    if (target.src !== typeFallback) {
+                        console.warn(`Image failed for ${placeName}, falling back to ${type}`);
+                        target.src = typeFallback;
+                        setIsLoading(false);
                     }
                 }}
             />

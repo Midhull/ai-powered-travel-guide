@@ -26,7 +26,7 @@ export default function Navigation() {
       return [
         { name: "Destinations", href: "/#destinations" },
         { name: "How It Works", href: "/#how-it-works" },
-        { name: "About", href: "/#about" },
+        { name: "About", href: "/about" },
       ];
     }
 
@@ -45,6 +45,7 @@ export default function Navigation() {
       { name: "Hidden Gems", href: "/hidden-gems", icon: Sparkles },
       { name: "Transit", href: "/transit-hub", icon: Ticket },
       { name: "Packing", href: "/packing-assistance", icon: Briefcase },
+      { name: "Profile", href: "/profile", icon: UserIcon },
     ];
   };
 
@@ -122,10 +123,18 @@ export default function Navigation() {
 
             {isAuthenticated ? (
               <div className="flex items-center gap-3">
-                <div className="hidden lg:flex flex-col items-end mr-2">
+                <div className="hidden lg:flex flex-col items-end mr-2 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => navigate("/profile")}>
                   <span className="text-xs font-bold text-foreground">{user?.name}</span>
                   <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold font-display">{user?.role}</span>
                 </div>
+                <motion.button
+                  onClick={() => navigate("/profile")}
+                  className="hidden sm:flex p-2 rounded-xl glass-panel hover:bg-primary/10 transition-colors border border-white/10"
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                >
+                  <UserIcon className="w-5 h-5 text-primary" />
+                </motion.button>
                 <Button
                   variant="outline"
                   className="rounded-xl border-white/10 hover:bg-white/5 h-10 px-4"

@@ -1,6 +1,7 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Loader2 } from "lucide-react";
+import { getSystemSettings } from "@/lib/settings";
 
 interface ProtectedRouteProps {
     children: React.ReactNode;
@@ -10,6 +11,7 @@ interface ProtectedRouteProps {
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, adminOnly = false }) => {
     const { isAuthenticated, user, isLoading } = useAuth();
     const location = useLocation();
+    const settings = getSystemSettings();
 
     if (isLoading) {
         return (
@@ -22,6 +24,10 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, adminOnly = f
     if (!isAuthenticated) {
         // Save the attempted URL for redirection after login
         return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    }
+
+    if (settings.maintenanceMode && user?.role !== "admin" && location.pathname !== "/maintenance") {
+        return <Navigate to="/maintenance" replace />;
     }
 
     if (adminOnly && user?.role !== "admin") {

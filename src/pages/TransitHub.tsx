@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useLocation } from "react-router-dom";
 import Navigation from "@/components/Navigation";
 import { Train, Plane, Search, MapPin, CreditCard, Smartphone, Info, Loader2, ArrowRight, Ticket, Globe, Zap, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,14 +10,27 @@ import { toast } from "sonner";
 import { getTransitIntelligence, getFlightIntelligence, TransitIntel, FlightIntel } from "@/services/transitService";
 
 export default function TransitHub() {
-    const [cityQuery, setCityQuery] = useState("");
+    const location = useLocation();
+    const passedState = location.state as { city?: string; destination?: string; origin?: string };
+    
+    const [cityQuery, setCityQuery] = useState(passedState?.city || "");
     const [transitData, setTransitData] = useState<TransitIntel | null>(null);
     const [isTransitLoading, setIsTransitLoading] = useState(false);
 
-    const [origin, setOrigin] = useState("");
-    const [destination, setDestination] = useState("");
+    const [origin, setOrigin] = useState(passedState?.origin || "");
+    const [destination, setDestination] = useState(passedState?.destination || passedState?.city || "");
     const [flightData, setFlightData] = useState<FlightIntel | null>(null);
     const [isFlightLoading, setIsFlightLoading] = useState(false);
+
+    // Auto-trigger search if data passed from Itinerary
+    useEffect(() => {
+        if (passedState?.city && !transitData && !isTransitLoading) {
+            handleTransitSearch();
+        }
+        if (passedState?.origin && passedState?.destination && !flightData && !isFlightLoading) {
+            handleFlightSearch();
+        }
+    }, [passedState]);
 
     const handleTransitSearch = async () => {
         if (!cityQuery) return;

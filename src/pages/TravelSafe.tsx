@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useNavigate } from "react-router-dom";
 import Navigation from "@/components/Navigation";
-import { Shield, Phone, Heart, Info, AlertTriangle, CheckCircle2, Globe, MapPin, Search, Loader2, Siren, Crosshair, Map, Ghost, Building2, HeartPulse, ShieldCheck, Flame } from "lucide-react";
+import { Shield, Phone, Heart, Info, AlertTriangle, CheckCircle2, Globe, MapPin, Search, Loader2, Siren, Crosshair, Map, Ghost, Building2, HeartPulse, ShieldCheck, Flame, Syringe, Droplet, Tent, Megaphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +13,7 @@ export default function TravelSafe() {
     const [searchQuery, setSearchQuery] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const [safetyResult, setSafetyResult] = useState<SafetyData | null>(null);
+    const navigate = useNavigate();
 
     const safetyStats = [
         { label: "Safe Destinations", value: "180+", icon: Globe, color: "text-emerald-500", bg: "bg-emerald-500/10" },
@@ -59,6 +61,34 @@ export default function TravelSafe() {
             });
         } finally {
             setIsLoading(false);
+        }
+    };
+
+    const handleFeatureClick = (title: string) => {
+        const query = safetyResult?.city || searchQuery || "";
+        const cityQuery = query ? `?city=${encodeURIComponent(query)}` : "";
+
+        if (title === "Emergency Contacts") {
+            navigate(`/emergency-contacts${cityQuery}`);
+            return;
+        }
+
+        if (title === "Health Advisories") {
+            navigate(`/health-advisories${cityQuery}`);
+            return;
+        }
+
+        if (title === "Real-time Alerts") {
+            navigate(`/real-time-alerts${cityQuery}`);
+            return;
+        }
+
+        if (!safetyResult) {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            toast.info(`Please enter a destination to view ${title}`, {
+                description: "We'll gather real-time intelligence for you."
+            });
+            return;
         }
     };
 
@@ -204,7 +234,7 @@ export default function TravelSafe() {
                                 </div>
 
                                 {/* Contacts Card */}
-                                <div className="glass-panel-strong rounded-[2.5rem] p-10 border border-white/10 shadow-2xl space-y-8">
+                                <div id="contacts-section" className="glass-panel-strong rounded-[2.5rem] p-10 border border-white/10 shadow-2xl space-y-8">
                                     <h3 className="text-2xl font-bold flex items-center gap-3">
                                         <Siren className="text-rose-500 w-6 h-6" />
                                         Emergency Hub
@@ -245,6 +275,86 @@ export default function TravelSafe() {
                                             <Info className="w-3 h-3 shrink-0" />
                                             {safetyResult.emergency_contacts.embassy_info}
                                         </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Alerts & Health Intelligence Grid */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                {/* Real-time Alerts */}
+                                <div id="alerts-section" className="glass-panel-strong rounded-[2.5rem] p-10 border border-white/10 shadow-2xl space-y-8">
+                                    <div className="flex items-center justify-between">
+                                        <h3 className="text-2xl font-bold flex items-center gap-3">
+                                            <Megaphone className="text-amber-500 w-6 h-6" />
+                                            Active Alerts
+                                        </h3>
+                                        <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/20 animate-pulse">
+                                            {safetyResult.alerts?.length || 0} Significance
+                                        </Badge>
+                                    </div>
+                                    <div className="space-y-4">
+                                        {safetyResult.alerts && safetyResult.alerts.length > 0 ? (
+                                            safetyResult.alerts.map((alert, idx) => (
+                                                <div key={idx} className="p-4 rounded-2xl bg-white/5 border border-white/5 relative overflow-hidden">
+                                                    <div className={`absolute top-0 left-0 w-1 h-full ${alert.severity === 'critical' ? 'bg-rose-500' : alert.severity === 'warning' ? 'bg-amber-500' : 'bg-blue-500'}`} />
+                                                    <div className="flex justify-between items-start mb-2">
+                                                        <h4 className="font-bold text-sm">{alert.title}</h4>
+                                                        <span className="text-[10px] text-muted-foreground">{alert.date}</span>
+                                                    </div>
+                                                    <p className="text-xs text-muted-foreground leading-relaxed">{alert.description}</p>
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <div className="p-6 rounded-2xl bg-white/5 border border-white/5 text-center">
+                                                <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
+                                                <p className="text-sm font-bold text-muted-foreground">No active threats detected.</p>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* Health Intelligence */}
+                                <div id="health-section" className="glass-panel-strong rounded-[2.5rem] p-10 border border-white/10 shadow-2xl space-y-8">
+                                    <h3 className="text-2xl font-bold flex items-center gap-3">
+                                        <HeartPulse className="text-emerald-500 w-6 h-6" />
+                                        Health Intelligence
+                                    </h3>
+
+                                    <div className="space-y-6">
+                                        {/* Diseases */}
+                                        <div className="space-y-3">
+                                            <h4 className="text-xs uppercase font-bold tracking-widest text-rose-400 flex items-center gap-2">
+                                                <Tent className="w-3 h-3" /> Disease Risks
+                                            </h4>
+                                            <div className="flex flex-wrap gap-2">
+                                                {safetyResult.health_advisories?.diseases?.map((d, i) => (
+                                                    <Badge key={i} variant="outline" className="bg-rose-500/10 text-rose-500 border-rose-500/20">{d}</Badge>
+                                                )) || <span className="text-xs text-muted-foreground">None reported</span>}
+                                            </div>
+                                        </div>
+
+                                        {/* Vaccinations */}
+                                        <div className="space-y-3">
+                                            <h4 className="text-xs uppercase font-bold tracking-widest text-blue-400 flex items-center gap-2">
+                                                <Syringe className="w-3 h-3" /> Recommended Vax
+                                            </h4>
+                                            <div className="flex flex-wrap gap-2">
+                                                {safetyResult.health_advisories?.vaccinations?.map((v, i) => (
+                                                    <Badge key={i} variant="outline" className="bg-blue-500/10 text-blue-500 border-blue-500/20">{v}</Badge>
+                                                )) || <span className="text-xs text-muted-foreground">Standard routine only</span>}
+                                            </div>
+                                        </div>
+
+                                        {/* Water */}
+                                        <div className="p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/10 flex items-start gap-4">
+                                            <div className="w-8 h-8 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0">
+                                                <Droplet className="w-4 h-4 text-emerald-500" />
+                                            </div>
+                                            <div>
+                                                <div className="text-xs font-bold uppercase tracking-wide text-emerald-500 mb-1">Water Safety</div>
+                                                <p className="text-xs text-muted-foreground leading-relaxed">{safetyResult.health_advisories?.water_safety || "Data unavailable"}</p>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -356,6 +466,7 @@ export default function TravelSafe() {
                     {categories.map((cat, idx) => (
                         <motion.div
                             key={cat.title}
+                            onClick={() => handleFeatureClick(cat.title)}
                             initial={{ opacity: 0, x: -20 }}
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ delay: 0.6 + idx * 0.1 }}

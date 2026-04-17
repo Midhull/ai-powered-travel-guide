@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import Navigation from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
@@ -10,14 +10,16 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Slider } from "@/components/ui/slider";
 import { format, addDays } from "date-fns";
-import { Calendar as CalendarIcon, MapPin, Users, Wallet, Activity, ArrowRight, Loader2, Sparkles, Coffee, Camera, Landmark, Car, Sun, Cloud, CreditCard, Palette, Music, ShoppingBag, BookOpen, HeartHandshake, UtensilsCrossed, Compass, Heart, Clock, Map } from "lucide-react";
+import { Calendar as CalendarIcon, MapPin, Users, Wallet, Activity, ArrowRight, Loader2, Sparkles, Coffee, Camera, Landmark, Car, Sun, Cloud, CreditCard, Palette, Music, ShoppingBag, BookOpen, HeartHandshake, UtensilsCrossed, Compass, Heart, Clock, Map, Zap, Train, Plane, Smartphone } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { generateItinerary } from "@/services/itineraryEngine";
 import GoogleMapView from "@/components/GoogleMapView";
 import { useJsApiLoader } from "@react-google-maps/api";
 import PlaceImage from "@/components/PlaceImage";
-import { ItineraryResponse, TripContext, UIContext } from "@/types/itinerary";
 import { Badge } from "@/components/ui/badge";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
 
 const steps = [
     { id: 1, title: "Where & When", icon: MapPin },
@@ -41,6 +43,7 @@ const interests = [
 ];
 
 const Itineraries = () => {
+    const { user } = useAuth();
     const { isLoaded: isGoogleMapsLoaded } = useJsApiLoader({
         id: 'google-map-script',
         googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '',
@@ -68,6 +71,7 @@ const Itineraries = () => {
     const [focusedLocation, setFocusedLocation] = useState<{ lat: number; lng: number } | null>(null);
     const [gemsUnlocked, setGemsUnlocked] = useState(false);
 
+    const navigate = useNavigate();
     const location = useLocation();
 
     // Handle automatic generation if a destination is passed via state
@@ -77,6 +81,13 @@ const Itineraries = () => {
             setTripContext(prev => ({ ...prev, cities: [state.autoGenerate!] }));
             // Set a small timeout to ensure state update is processed or use local variables
             const triggerAuto = async () => {
+                // Wait for Maps to be ready for extraction
+                if (!isGoogleMapsLoaded) {
+                    // Try again in 500ms if maps aren't ready yet
+                    setTimeout(triggerAuto, 500);
+                    return;
+                }
+
                 setIsLoading(true);
                 try {
                     const response = await generateItinerary({
@@ -114,10 +125,15 @@ const Itineraries = () => {
             // Clear location state to prevent re-triggering on refresh if possible
             // (Note: window.history.replaceState can be used if needed)
         }
-    }, [location.state]);
+    }, [location.state, isGoogleMapsLoaded, result, isLoading]);
 
-    const handlePinClick = (lat: number, lng: number) => {
+    const handlePinClick = (lat: number, lng: number, title?: string) => {
         setFocusedLocation({ lat, lng });
+        
+        // Open in external Google Maps as well for real-time navigation/full info
+        const query = title ? encodeURIComponent(title) : `${lat},${lng}`;
+        window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, '_blank');
+
         // Scroll to map for mobile
         if (window.innerWidth < 1024) {
             document.getElementById('itinerary-map')?.scrollIntoView({ behavior: 'smooth' });
@@ -125,6 +141,10 @@ const Itineraries = () => {
     };
 
     const handleGenerate = async () => {
+        if (!isGoogleMapsLoaded) {
+            toast.error("Still loading map data... Please wait a second.");
+            return;
+        }
         setIsLoading(true);
         setError(null);
         try {
@@ -154,6 +174,35 @@ const Itineraries = () => {
                 ui_context: uiContext
             });
             setResult(response);
+
+            // AUTO-SAVE to Supabase: Store "what the user thinks" and the details
+            if (user) {
+                const { error: saveError } = await supabase
+                    .from('itineraries')
+                    .insert({
+                        user_id: user.id,
+                        destination: tripContext.cities[0],
+                        start_date: startDate ? format(startDate, "yyyy-MM-dd") : tripContext.start_date,
+                        end_date: endDate ? format(endDate, "yyyy-MM-dd") : tripContext.end_date,
+                        budget_level: tripContext.budget,
+                        travel_pace: tripContext.pace,
+                        full_data: response
+                    });
+
+                if (saveError) {
+                    console.error("Failed to save itinerary to DB:", saveError);
+                } else {
+                    toast.success("Itinerary saved to your cloud profile!");
+                }
+
+                // Log the interaction (User's interests)
+                await supabase.from('user_logs').insert({
+                    user_id: user.id,
+                    event_type: 'generate_itinerary',
+                    content: `User generated trip for ${tripContext.cities[0]}`,
+                    metadata: { interests: selectedInterests, budget: tripContext.budget }
+                });
+            }
         } catch (err: any) {
             console.error("Failed to generate", err);
             setError(err.message || "Something went wrong. Please try again.");
@@ -163,7 +212,13 @@ const Itineraries = () => {
     };
 
     const nextStep = () => setStep(s => Math.min(s + 1, 3));
-    const prevStep = () => setStep(s => Math.max(s - 1, 1));
+    const prevStep = () => {
+        if (step === 1) {
+            navigate(-1);
+        } else {
+            setStep(s => s - 1);
+        }
+    };
 
     const containerVariants = {
         hidden: { opacity: 0, y: 20 },
@@ -238,7 +293,8 @@ const Itineraries = () => {
                                                     <div className="flex flex-col md:flex-row gap-6 p-4">
                                                         {/* Dynamic Image */}
                                                         <PlaceImage
-                                                            placeName={card.photo_search_query || `${card.location.name} ${card.title}`}
+                                                            placeName={card.image_search_tag || `${card.location.name} ${card.title}`}
+                                                            imageUrl={card.image_url}
                                                             type={card.type}
                                                             isApiLoaded={isGoogleMapsLoaded}
                                                         />
@@ -272,7 +328,7 @@ const Itineraries = () => {
                                                                     <span className="capitalize">{card.fatigue_level} Energy</span>
                                                                 </div>
                                                                 <button
-                                                                    onClick={() => handlePinClick(card.location.lat, card.location.lng)}
+                                                                    onClick={() => handlePinClick(card.location.lat, card.location.lng, card.title)}
                                                                     className="ml-auto text-[11px] font-bold text-primary hover:text-primary-foreground hover:bg-primary transition-all duration-300 flex items-center gap-1.5 bg-primary/10 px-4 py-2 rounded-full border border-primary/20"
                                                                 >
                                                                     <MapPin className="w-3 h-3" /> Pin on Maps
@@ -417,8 +473,18 @@ const Itineraries = () => {
                                     </div>
                                 )}
 
-                                {/* Live Destination Insights (Replacing Broken Map) */}
-                                <div>
+                                    <h3 className="text-xl font-display font-bold mb-4 flex items-center gap-2">
+                                        <Map className="text-primary focus:outline-none" /> Interactive Travel Route
+                                    </h3>
+
+                                    <div id="itinerary-map" className="mb-8">
+                                        <GoogleMapView
+                                            days={result.itinerary}
+                                            center={result.map_sync.center}
+                                            focusedLocation={focusedLocation}
+                                        />
+                                    </div>
+
                                     <h3 className="text-xl font-display font-bold mb-4 flex items-center gap-2">
                                         <Sun className="text-primary focus:outline-none" /> Live Destination Insights
                                     </h3>
@@ -500,14 +566,72 @@ const Itineraries = () => {
                                     </div>
 
                                     <div className="mt-4 p-4 rounded-xl bg-card/50 border text-[11px] text-muted-foreground leading-relaxed">
-                                        <p>Local insights powered by Gemini. <span className="opacity-50">Map view disabled for performance.</span></p>
+                                        <p>Real-time insights powered by Gemini. <span className="opacity-50">Maps rendered via Google Cloud.</span></p>
                                     </div>
-                                </div>
+
+                                {/* Smart Navigation Section - NEW Suggestions UI */}
+                                {result.meta.transit_suggestions && result.meta.transit_suggestions.length > 0 && (
+                                    <div className="p-8 rounded-[2.5rem] bg-gradient-to-br from-indigo-500/10 via-primary/5 to-transparent border border-primary/20 shadow-2xl relative overflow-hidden group">
+                                        <div className="absolute top-0 right-0 p-8 opacity-[0.03] rotate-12 group-hover:rotate-45 transition-transform duration-1000">
+                                            <Compass className="w-32 h-32" />
+                                        </div>
+                                        
+                                        <div className="flex items-center gap-3 mb-6 relative z-10">
+                                            <div className="w-12 h-12 rounded-2xl bg-primary/20 flex items-center justify-center">
+                                                <Zap className="w-6 h-6 text-primary" />
+                                            </div>
+                                            <div>
+                                                <h3 className="text-xl font-display font-bold text-foreground">Smart Navigation</h3>
+                                                <p className="text-[10px] text-primary/70 uppercase tracking-widest font-bold">WandrAI Arrival Intelligence</p>
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-4 relative z-10">
+                                            {result.meta.transit_suggestions.map((sug, i) => (
+                                                <motion.div 
+                                                    key={i} 
+                                                    whileHover={{ y: -4, scale: 1.02 }}
+                                                    className="p-5 rounded-[2rem] bg-white/[0.04] backdrop-blur-md border border-white/10 hover:border-primary/40 hover:bg-white/[0.06] transition-all group/sug shadow-lg hover:shadow-primary/10"
+                                                >
+                                                    <div className="flex items-start gap-4">
+                                                        <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center shrink-0 mt-0.5 group-hover/sug:rotate-12 transition-transform">
+                                                            {sug.icon_type === "train" && <Train className="w-5 h-5 text-primary" />}
+                                                            {sug.icon_type === "card" && <CreditCard className="w-5 h-5 text-primary" />}
+                                                            {sug.icon_type === "plane" && <Plane className="w-5 h-5 text-primary" />}
+                                                            {sug.icon_type === "app" && <Smartphone className="w-5 h-5 text-primary" />}
+                                                            {sug.icon_type === "hack" && <Sparkles className="w-5 h-5 text-primary" />}
+                                                        </div>
+                                                        <div className="flex-1">
+                                                            <h4 className="text-sm font-bold text-foreground mb-1 group-hover/sug:text-primary transition-colors tracking-tight">{sug.title}</h4>
+                                                            <p className="text-[11px] text-muted-foreground leading-relaxed font-medium">{sug.description}</p>
+                                                            {sug.action_url && (
+                                                                <button 
+                                                                    onClick={() => window.open(sug.action_url, '_blank')}
+                                                                    className="mt-3 text-[10px] font-bold text-primary flex items-center gap-1.5 hover:gap-2 transition-all group-hover/btn:translate-x-1"
+                                                                >
+                                                                    Get Started <ArrowRight className="w-3 h-3" />
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </motion.div>
+                                            ))}
+                                            
+                                            <Button
+                                                variant="ghost" 
+                                                onClick={() => navigate("/transit-hub", { state: { city: result.meta.destination_cities[0] } })}
+                                                className="w-full mt-2 text-xs text-muted-foreground hover:text-primary hover:bg-primary/5 transition-all rounded-2xl py-7 border border-dashed border-white/10 hover:border-primary/30"
+                                            >
+                                                Deep Dive into Transit Intelligence <ArrowRight className="ml-2 w-3 h-3" />
+                                            </Button>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </div>
                 </div>
-            </div >
+            </div>
         );
     }
 
@@ -699,7 +823,6 @@ const Itineraries = () => {
                                 <Button
                                     variant="ghost"
                                     onClick={prevStep}
-                                    disabled={step === 1}
                                     className="hover:bg-white/5"
                                 >
                                     Back

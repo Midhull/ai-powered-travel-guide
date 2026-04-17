@@ -26,7 +26,13 @@ export default function AIChatTeaser() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
+  const isInitialMount = useRef(true);
+
   useEffect(() => {
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return;
+    }
     scrollToBottom();
   }, [messages, isLoading]);
 
@@ -41,17 +47,36 @@ export default function AIChatTeaser() {
       return;
     }
 
-    const userMessage: Message = { role: "user", content: inputValue };
+    const currentInput = inputValue;
+    const userMessage: Message = { role: "user", content: currentInput };
     setMessages(prev => [...prev, userMessage]);
     setInputValue("");
     setIsLoading(true);
 
     try {
+      // Small artificial delay to show thinking state for UX
       const response = await streamChatResponse([...messages, userMessage]);
-      setMessages(prev => [...prev, { role: "assistant", content: response }]);
+      
+      // Typewriter effect for "Real-Time" feel
+      const assistantMessage: Message = { role: "assistant", content: "" };
+      setMessages(prev => [...prev, assistantMessage]);
+      setIsLoading(false);
+
+      let currentText = "";
+      const words = response.split(" ");
+      
+      for (let i = 0; i < words.length; i++) {
+        currentText += words[i] + (i === words.length - 1 ? "" : " ");
+        setMessages(prev => {
+          const updated = [...prev];
+          updated[updated.length - 1] = { role: "assistant", content: currentText };
+          return updated;
+        });
+        // Faster typewriter for better UX
+        await new Promise(resolve => setTimeout(resolve, 20)); 
+      }
     } catch (error) {
       setMessages(prev => [...prev, { role: "assistant", content: "I'm having a little trouble connecting. Could you check your internet and try again?" }]);
-    } finally {
       setIsLoading(false);
     }
   };

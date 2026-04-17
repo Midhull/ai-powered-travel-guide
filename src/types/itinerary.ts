@@ -68,7 +68,12 @@ export interface ItineraryCard {
     cost_level: "₹" | "₹₹" | "₹₹₹";
     fatigue_level: "low" | "medium" | "high";
     is_user_selected: boolean;
-    photo_search_query: string;
+    image_search_tag: string;
+    image_url: string;
+    google_metadata: {
+        place_name: string;
+        vicinity: string;
+    };
 }
 
 export interface ItineraryDay {
@@ -133,6 +138,12 @@ export interface ItineraryResponse {
                 phrase: string;
                 meaning: string;
             };
+            transit_suggestions?: {
+                title: string;
+                description: string;
+                icon_type: "card" | "train" | "plane" | "app" | "hack";
+                action_url?: string;
+            }[];
         };
     };
     itinerary: ItineraryDay[];

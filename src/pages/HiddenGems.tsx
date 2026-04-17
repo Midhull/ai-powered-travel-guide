@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/contexts/AuthContext";
 
 const INITIAL_GEMS = [
     {
@@ -66,6 +68,7 @@ const CATEGORIES = [
 ];
 
 export default function HiddenGems() {
+    const { user } = useAuth();
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedCategory, setSelectedCategory] = useState("all");
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -108,6 +111,17 @@ export default function HiddenGems() {
             setGems(prev => [newGem, ...prev]);
             setIsSubmitting(false);
             setIsSubmitted(true);
+
+            // Log the contribution to Supabase
+            if (user) {
+                supabase.from('user_logs').insert({
+                    user_id: user.id,
+                    event_type: 'contribute_gem',
+                    content: `User submitted gem: ${title} in ${city}`,
+                    metadata: { title, city, type }
+                }).then();
+            }
+
             toast.success("Hidden Gem discovered!", {
                 description: `${title} has been added to the vault for this session.`,
                 icon: <CheckCircle2 className="w-4 h-4 text-emerald-500" />
@@ -117,6 +131,17 @@ export default function HiddenGems() {
                 setDialogOpen(false);
             }, 1000);
         }, 1500);
+    };
+
+    const handleSearch = () => {
+        if (user && searchQuery) {
+            supabase.from('user_logs').insert({
+                user_id: user.id,
+                event_type: 'search_gems',
+                content: `User searched for: ${searchQuery}`,
+                metadata: { query: searchQuery }
+            }).then();
+        }
     };
 
     return (
@@ -162,7 +187,10 @@ export default function HiddenGems() {
                                         onChange={(e) => setSearchQuery(e.target.value)}
                                     />
                                 </div>
-                                <button className="px-8 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl transition-all shadow-lg shadow-emerald-500/20">
+                                <button 
+                                    onClick={handleSearch}
+                                    className="px-8 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl transition-all shadow-lg shadow-emerald-500/20"
+                                >
                                     Reveal
                                 </button>
                             </div>

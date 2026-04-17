@@ -1,4 +1,4 @@
-import { getGeminiModel } from "./genaiClient";
+import { getGeminiModel, withRetry } from "./genaiClient";
 
 export interface Message {
     role: 'user' | 'assistant' | 'system';
@@ -48,7 +48,7 @@ export const streamChatResponse = async (messages: Message[]) => {
 
         const lastMessage = messages[messages.length - 1].content;
         const chat = model.startChat({ history: validHistory });
-        const result = await chat.sendMessage(lastMessage);
+        const result = await withRetry(() => chat.sendMessage(lastMessage));
         const response = await result.response;
         return response.text();
 
@@ -63,17 +63,26 @@ export const streamChatResponse = async (messages: Message[]) => {
                 systemInstruction: SYSTEM_PROMPT
             });
 
-            const history = messages
+            // APPLY SAME FILTERING TO FALLBACK HISTORY
+            let rawHistory = messages
                 .filter(msg => msg.role !== 'system')
-                .slice(0, -1)
-                .map(msg => ({
-                    role: msg.role === 'user' ? 'user' : 'model' as 'user' | 'model',
-                    parts: [{ text: msg.content }]
-                }));
+                .slice(0, -1);
+
+            const firstUserIndex = rawHistory.findIndex(msg => msg.role === 'user');
+            let history: any[] = [];
+
+            if (firstUserIndex !== -1) {
+                history = rawHistory
+                    .slice(firstUserIndex)
+                    .map(msg => ({
+                        role: (msg.role === 'user' ? 'user' : 'model') as 'user' | 'model',
+                        parts: [{ text: msg.content }]
+                    }));
+            }
 
             const lastMessage = messages[messages.length - 1].content;
             const chat = model.startChat({ history });
-            const result = await chat.sendMessage(lastMessage);
+            const result = await withRetry(() => chat.sendMessage(lastMessage));
             const response = await result.response;
 
             // Append a small note that this is offline data
